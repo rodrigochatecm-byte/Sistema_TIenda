@@ -1,0 +1,1020 @@
+﻿using System;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+
+namespace Sistema_Gestionar_Tienda_General
+{
+    internal class Program
+    {
+        // =========================================================
+        // CONFIGURACION GENERAL
+        // =========================================================
+        static readonly string Carpeta = "Registro_General_De_Tienda";
+        static readonly string ArchivoProductos = Path.Combine(Carpeta, "Productos.txt");
+        static readonly string ArchivoIngredientes = Path.Combine(Carpeta, "Ingredientes.txt");
+        static readonly string ArchivoRecetas = Path.Combine(Carpeta, "Recetas.txt");
+        static readonly string ArchivoPedidos = Path.Combine(Carpeta, "Pedidos.txt");
+        static readonly string ArchivoDetallePedidos = Path.Combine(Carpeta, "Detalle_Pedidos.txt");
+        static readonly string ArchivoMovimientos = Path.Combine(Carpeta, "Movimientos_Inventario.txt");
+        static readonly string ArchivoCodigos = Path.Combine(Carpeta, "Ultimos_Codigos.txt");
+
+        const string ContrasenaSistema = "1234";
+        const int Maximo = 1000;
+        const int MaximoRecetas = 5000;
+        const int MaximoPedidos = 5000;
+        const int MaximoMovimientos = 10000;
+
+        // =========================================================
+        // ARREGLOS DE PRODUCTOS
+        // =========================================================
+        static int ProductosActuales = 0;
+        static int UltimoCodigoProducto = 0;
+        static string[] CodigosProductos = new string[Maximo];
+        static string[] NombresProductos = new string[Maximo];
+        static string[] CategoriasProductos = new string[Maximo];
+        static double[] PreciosProductos = new double[Maximo];
+        static bool[] EstadoProductos = new bool[Maximo];
+
+        // =========================================================
+        // ARREGLOS DE INGREDIENTES
+        // =========================================================
+        static int IngredientesActuales = 0;
+        static int UltimoCodigoIngrediente = 0;
+        static string[] CodigosIngredientes = new string[Maximo];
+        static string[] NombresIngredientes = new string[Maximo];
+        static string[] UnidadesIngredientes = new string[Maximo];
+        static double[] CantidadesIngredientes = new double[Maximo];
+        static bool[] EstadoIngredientes = new bool[Maximo];
+
+        // =========================================================
+        // ARREGLOS DE RECETAS: una fila por ingrediente de producto
+        // =========================================================
+        static int RecetasActuales = 0;
+        static string[] CodigosProductoReceta = new string[MaximoRecetas];
+        static string[] CodigosIngredienteReceta = new string[MaximoRecetas];
+        static double[] CantidadesReceta = new double[MaximoRecetas];
+
+        // =========================================================
+        // REGISTRO DE PEDIDOS Y DETALLES
+        // =========================================================
+        static int PedidosActuales = 0;
+        static int UltimoCodigoPedido = 0;
+        static string[] CodigosPedidos = new string[MaximoPedidos];
+        static string[] FechasPedidos = new string[MaximoPedidos];
+        static double[] TotalesPedidos = new double[MaximoPedidos];
+        static string[] EstadosPedidos = new string[MaximoPedidos];
+
+        static int DetallesActuales = 0;
+        static string[] CodigosPedidoDetalle = new string[MaximoMovimientos];
+        static string[] CodigosProductoDetalle = new string[MaximoMovimientos];
+        static string[] NombresProductoDetalle = new string[MaximoMovimientos];
+        static int[] CantidadesProductoDetalle = new int[MaximoMovimientos];
+        static double[] SubtotalesDetalle = new double[MaximoMovimientos];
+        static string[] FaltantesDetalle = new string[MaximoMovimientos];
+
+        // =========================================================
+        // MOVIMIENTOS DE INVENTARIO
+        // =========================================================
+        static int MovimientosActuales = 0;
+        static int UltimoCodigoMovimiento = 0;
+        static string[] CodigosMovimientos = new string[MaximoMovimientos];
+        static string[] FechasMovimientos = new string[MaximoMovimientos];
+        static string[] CodigosIngredienteMovimiento = new string[MaximoMovimientos];
+        static string[] TiposMovimientos = new string[MaximoMovimientos];
+        static double[] CantidadesMovimientos = new double[MaximoMovimientos];
+        static double[] ExistenciasFinalesMovimiento = new double[MaximoMovimientos];
+        static string[] ReferenciasMovimientos = new string[MaximoMovimientos];
+
+        static void Main(string[] args)
+        {
+            Console.OutputEncoding = System.Text.Encoding.UTF8;
+            if (!ValidarContrasena()) return;
+
+            Directory.CreateDirectory(Carpeta);
+            CargarTodo();
+
+            int opcion = 0;
+            while (opcion != 7)
+            {
+                Console.Clear();
+                Console.WriteLine("==============================================");
+                Console.WriteLine("       SISTEMA DE GESTIÓN DE TIENDA");
+                Console.WriteLine("==============================================");
+                Console.WriteLine("1. Gestionar productos");
+                Console.WriteLine("2. Gestionar ingredientes");
+                Console.WriteLine("3. Gestionar recetas");
+                Console.WriteLine("4. Control de inventario");
+                Console.WriteLine("5. Registrar pedidos");
+                Console.WriteLine("6. Historial y consultas");
+                Console.WriteLine("7. Salir");
+                opcion = LeerEntero("Seleccione una opción: ", 1, 7);
+
+                switch (opcion)
+                {
+                    case 1: MenuProductos(); break;
+                    case 2: MenuIngredientes(); break;
+                    case 3: MenuRecetas(); break;
+                    case 4: MenuInventario(); break;
+                    case 5: RegistrarPedido(); break;
+                    case 6: MenuHistorial(); break;
+                    case 7: GuardarTodo(); Console.WriteLine("Datos guardados. Hasta pronto."); Pausa(); break;
+                }
+            }
+        }
+        // =========================================================
+        // ACCESO Y UTILIDADES
+        // =========================================================
+        static bool ValidarContrasena()
+        {
+            for (int intento = 1; intento <= 3; intento++)
+            {
+                Console.Clear();
+                Console.WriteLine("SISTEMA DE GESTIÓN DE TIENDA");
+                Console.Write("Ingrese la contraseña: ");
+                string entrada = Console.ReadLine() ?? "";
+                if (entrada == ContrasenaSistema)
+                {
+                    Console.WriteLine("Contraseña correcta.");
+                    Pausa();
+                    return true;
+                }
+                Console.WriteLine("Contraseña incorrecta. Intento " + intento + " de 3.");
+                Pausa();
+            }
+            Console.WriteLine("Ha excedido el número de intentos. El sistema se cerrará.");
+            return false;
+        }
+
+        static void Pausa()
+        {
+            Console.WriteLine();
+            Console.Write("Presione una tecla para continuar...");
+            Console.ReadKey();
+        }
+
+        static string LeerTexto(string mensaje)
+        {
+            string valor;
+            do
+            {
+                Console.Write(mensaje);
+                valor = (Console.ReadLine() ?? "").Trim();
+                if (valor.Length == 0) Console.WriteLine("El dato no puede estar vacío.");
+            } while (valor.Length == 0);
+            return valor.Replace("|", "/");
+        }
+        static int LeerEntero(string mensaje, int minimo, int maximo)
+        {
+            int valor;
+            while (true)
+            {
+                Console.Write(mensaje);
+                if (int.TryParse(Console.ReadLine(), out valor) && valor >= minimo && valor <= maximo)
+                    return valor;
+                Console.WriteLine("Ingrese un número entre " + minimo + " y " + maximo + ".");
+            }
+        }
+
+        static double LeerDecimal(string mensaje, double minimo, bool permitirCero = false)
+        {
+            double valor;
+            while (true)
+            {
+                Console.Write(mensaje);
+                string entrada = (Console.ReadLine() ?? "").Trim().Replace(',', '.');
+                if (double.TryParse(entrada, NumberStyles.Float, CultureInfo.InvariantCulture, out valor) &&
+                    (permitirCero ? valor >= minimo : valor > minimo))
+                    return valor;
+                Console.WriteLine(permitirCero ? "Ingrese una cantidad válida." : "El valor debe ser mayor que " + minimo + ".");
+            }
+        }
+
+        static string FechaActual()
+        {
+            return DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+        }
+
+        static string Numero(double valor)
+        {
+            return valor.ToString("0.####", CultureInfo.InvariantCulture);
+        }
+
+        static int BuscarProducto(string codigo)
+        {
+            for (int i = 0; i < ProductosActuales; i++)
+                if (CodigosProductos[i].Equals(codigo, StringComparison.OrdinalIgnoreCase)) return i;
+            return -1;
+        }
+        static int BuscarIngrediente(string codigo)
+        {
+            for (int i = 0; i < IngredientesActuales; i++)
+                if (CodigosIngredientes[i].Equals(codigo, StringComparison.OrdinalIgnoreCase)) return i;
+            return -1;
+        }
+
+        static void CargarTodo()
+        {
+            CargarProductos();
+            CargarIngredientes();
+            CargarRecetas();
+            CargarPedidos();
+            CargarDetallesPedidos();
+            CargarMovimientos();
+            CargarCodigos();
+        }
+        static void GuardarTodo()
+        {
+            GuardarProductos();
+            GuardarIngredientes();
+            GuardarRecetas();
+            GuardarPedidos();
+            GuardarDetallesPedidos();
+            GuardarMovimientos();
+            GuardarCodigos();
+        }
+
+        // =========================================================
+        // PRODUCTOS
+        // =========================================================
+        static void MenuProductos()
+        {
+            int opcion = 0;
+            while (opcion != 7)
+            {
+                Console.Clear();
+                Console.WriteLine("========== GESTIÓN DE PRODUCTOS ==========");
+                Console.WriteLine("1. Agregar producto");
+                Console.WriteLine("2. Modificar producto");
+                Console.WriteLine("3. Buscar producto");
+                Console.WriteLine("4. Mostrar productos");
+                Console.WriteLine("5. Habilitar producto");
+                Console.WriteLine("6. Inhabilitar producto");
+                Console.WriteLine("7. Volver");
+                opcion = LeerEntero("Seleccione: ", 1, 7);
+                switch (opcion)
+                {
+                    case 1: AgregarProducto(); break;
+                    case 2: ModificarProducto(); break;
+                    case 3: BuscarProductoMenu(); break;
+                    case 4: MostrarProductos(); break;
+                    case 5: CambiarEstadoProducto(true); break;
+                    case 6: CambiarEstadoProducto(false); break;
+                }
+            }
+        }
+        static void AgregarProducto()
+        {
+            Console.Clear();
+            if (ProductosActuales >= Maximo) { Console.WriteLine("Se alcanzó el límite de productos."); Pausa(); return; }
+            string nombre = LeerTexto("Nombre del producto: ");
+            string categoria = LeerTexto("Categoría (Bubble Tea/Corn Dogs/Helado frito/Otra): ");
+            double precio = LeerDecimal("Precio de venta: S/ ", 0);
+            UltimoCodigoProducto++;
+            CodigosProductos[ProductosActuales] = "PRO-" + UltimoCodigoProducto.ToString("D4");
+            NombresProductos[ProductosActuales] = nombre;
+            CategoriasProductos[ProductosActuales] = categoria;
+            PreciosProductos[ProductosActuales] = precio;
+            EstadoProductos[ProductosActuales] = true;
+            Console.WriteLine("Producto registrado con código " + CodigosProductos[ProductosActuales]);
+            ProductosActuales++;
+            GuardarTodo();
+            Pausa();
+        }
+        static void ModificarProducto()
+        {
+            Console.Clear();
+            MostrarProductos(false);
+            string codigo = LeerTexto("Código del producto que desea modificar: ");
+            int i = BuscarProducto(codigo);
+            if (i < 0) { Console.WriteLine("No se encontró el producto."); Pausa(); return; }
+            NombresProductos[i] = LeerTexto("Nuevo nombre: ");
+            CategoriasProductos[i] = LeerTexto("Nueva categoría: ");
+            PreciosProductos[i] = LeerDecimal("Nuevo precio: S/ ", 0);
+            GuardarTodo();
+            Console.WriteLine("Producto actualizado.");
+            Pausa();
+        }
+
+        static void BuscarProductoMenu()
+        {
+            Console.Clear();
+            string busqueda = LeerTexto("Ingrese código o nombre: ");
+            bool encontrado = false;
+            for (int i = 0; i < ProductosActuales; i++)
+            {
+                if (CodigosProductos[i].IndexOf(busqueda, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   NombresProductos[i].IndexOf(busqueda, StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    MostrarProducto(i); encontrado = true;
+                }
+            }
+            if (!encontrado) Console.WriteLine("No se encontraron productos.");
+            Pausa();
+        }
+        static void MostrarProductos(bool pausar = true)
+        {
+            Console.Clear();
+            Console.WriteLine("CÓDIGO\t\tPRODUCTO\t\tCATEGORÍA\tPRECIO\tESTADO");
+            for (int i = 0; i < ProductosActuales; i++) MostrarProducto(i);
+            if (ProductosActuales == 0) Console.WriteLine("Todavía no hay productos registrados.");
+            if (pausar) Pausa();
+        }
+
+        static void MostrarProducto(int i)
+        {
+            Console.WriteLine(CodigosProductos[i] + "\t" + NombresProductos[i] + "\t" +
+                CategoriasProductos[i] + "\tS/ " + Numero(PreciosProductos[i]) + "\t" +
+                (EstadoProductos[i] ? "Habilitado" : "Inhabilitado"));
+        }
+        static void CambiarEstadoProducto(bool habilitar)
+        {
+            Console.Clear();
+            MostrarProductos(false);
+            string codigo = LeerTexto("Código del producto: ");
+            int i = BuscarProducto(codigo);
+            if (i < 0) Console.WriteLine("Producto no encontrado.");
+            else
+            {
+                EstadoProductos[i] = habilitar;
+                GuardarTodo();
+                Console.WriteLine(habilitar ? "Producto habilitado." : "Producto inhabilitado.");
+            }
+            Pausa();
+        }
+        // =========================================================
+        // INGREDIENTES
+        // =========================================================
+        static void MenuIngredientes()
+        {
+            int opcion = 0;
+            while (opcion != 7)
+            {
+                Console.Clear();
+                Console.WriteLine("========== GESTIÓN DE INGREDIENTES ==========");
+                Console.WriteLine("1. Agregar ingrediente");
+                Console.WriteLine("2. Modificar ingrediente");
+                Console.WriteLine("3. Buscar ingrediente");
+                Console.WriteLine("4. Mostrar ingredientes");
+                Console.WriteLine("5. Habilitar ingrediente");
+                Console.WriteLine("6. Inhabilitar ingrediente");
+                Console.WriteLine("7. Volver");
+                opcion = LeerEntero("Seleccione: ", 1, 7);
+                switch (opcion)
+                {
+                    case 1: AgregarIngrediente(); break;
+                    case 2: ModificarIngrediente(); break;
+                    case 3: BuscarIngredienteMenu(); break;
+                    case 4: MostrarIngredientes(); break;
+                    case 5: CambiarEstadoIngrediente(true); break;
+                    case 6: CambiarEstadoIngrediente(false); break;
+                }
+            }
+        }
+        static void AgregarIngrediente()
+        {
+            Console.Clear();
+            if (IngredientesActuales >= Maximo) { Console.WriteLine("Se alcanzó el límite de ingredientes."); Pausa(); return; }
+            string nombre = LeerTexto("Nombre del ingrediente: ");
+            string unidad = LeerTexto("Unidad de medida (g, kg, ml, L, unidad, etc.): ");
+            UltimoCodigoIngrediente++;
+            CodigosIngredientes[IngredientesActuales] = "ING-" + UltimoCodigoIngrediente.ToString("D4");
+            NombresIngredientes[IngredientesActuales] = nombre;
+            UnidadesIngredientes[IngredientesActuales] = unidad;
+            CantidadesIngredientes[IngredientesActuales] = 0;
+            EstadoIngredientes[IngredientesActuales] = true;
+            Console.WriteLine("Ingrediente registrado con código " + CodigosIngredientes[IngredientesActuales]);
+            Console.WriteLine("La existencia inicial será 0. Registre el ingreso desde Inventario.");
+            IngredientesActuales++;
+            GuardarTodo();
+            Pausa();
+        }
+        static void ModificarIngrediente()
+        {
+            Console.Clear();
+            MostrarIngredientes(false);
+            string codigo = LeerTexto("Código del ingrediente que desea modificar: ");
+            int i = BuscarIngrediente(codigo);
+            if (i < 0) { Console.WriteLine("No se encontró el ingrediente."); Pausa(); return; }
+            NombresIngredientes[i] = LeerTexto("Nuevo nombre: ");
+            string nuevaUnidad = LeerTexto("Nueva unidad de medida: ");
+            if (!nuevaUnidad.Equals(UnidadesIngredientes[i], StringComparison.OrdinalIgnoreCase))
+            {
+                bool usado = false;
+                for (int r = 0; r < RecetasActuales; r++)
+                {
+                    if (CodigosIngredienteReceta[r] == CodigosIngredientes[i])
+                    {
+                        usado = true;
+                        break;
+                    }
+                }
+                if (usado)
+                {
+                    Console.WriteLine("No se puede cambiar la unidad porque el ingrediente está asociado a recetas.");
+                    Console.WriteLine("Mantenga la unidad actual para conservar la coherencia de las cantidades.");
+                }
+                else UnidadesIngredientes[i] = nuevaUnidad;
+            }
+            GuardarTodo();
+            Console.WriteLine("Datos del ingrediente actualizados.");
+            Pausa();
+        }
+        static void BuscarIngredienteMenu()
+        {
+            Console.Clear();
+            string busqueda = LeerTexto("Ingrese código o nombre: ");
+            bool encontrado = false;
+            for (int i = 0; i < IngredientesActuales; i++)
+                if (CodigosIngredientes[i].IndexOf(busqueda, StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    NombresIngredientes[i].IndexOf(busqueda, StringComparison.OrdinalIgnoreCase) >= 0)
+                { MostrarIngrediente(i); encontrado = true; }
+            if (!encontrado) Console.WriteLine("No se encontraron ingredientes.");
+            Pausa();
+        }
+
+        static void MostrarIngredientes(bool pausar = true)
+        {
+            Console.Clear();
+            Console.WriteLine("CÓDIGO\t\tINGREDIENTE\t\tEXISTENCIA\tUNIDAD\tESTADO");
+            for (int i = 0; i < IngredientesActuales; i++) MostrarIngrediente(i);
+            if (IngredientesActuales == 0) Console.WriteLine("Todavía no hay ingredientes registrados.");
+            if (pausar) Pausa();
+        }
+        static void MostrarIngrediente(int i)
+        {
+            Console.WriteLine(CodigosIngredientes[i] + "\t" + NombresIngredientes[i] + "\t" +
+                Numero(CantidadesIngredientes[i]) + "\t" + UnidadesIngredientes[i] + "\t" +
+                (EstadoIngredientes[i] ? "Habilitado" : "Inhabilitado"));
+        }
+        static void CambiarEstadoIngrediente(bool habilitar)
+        {
+            Console.Clear();
+            MostrarIngredientes(false);
+            string codigo = LeerTexto("Código del ingrediente: ");
+            int i = BuscarIngrediente(codigo);
+            if (i < 0) Console.WriteLine("Ingrediente no encontrado.");
+            else
+            {
+                EstadoIngredientes[i] = habilitar;
+                GuardarTodo();
+                Console.WriteLine(habilitar ? "Ingrediente habilitado." : "Ingrediente inhabilitado.");
+            }
+            Pausa();
+        }
+        // =========================================================
+        // RECETAS
+        // =========================================================
+        static void MenuRecetas()
+        {
+            int opcion = 0;
+            while (opcion != 4)
+            {
+                Console.Clear();
+                Console.WriteLine("========== GESTIÓN DE RECETAS ==========");
+                Console.WriteLine("1. Agregar ingrediente a una receta");
+                Console.WriteLine("2. Consultar receta de un producto");
+                Console.WriteLine("3. Mostrar todas las relaciones");
+                Console.WriteLine("4. Volver");
+                opcion = LeerEntero("Seleccione: ", 1, 4);
+                switch (opcion)
+                {
+                    case 1: AgregarIngredienteReceta(); break;
+                    case 2: ConsultarReceta(); break;
+                    case 3: MostrarTodasRecetas(); break;
+                }
+            }
+        }
+        static void AgregarIngredienteReceta()
+        {
+            Console.Clear();
+            MostrarProductos(false);
+            string codigoProducto = LeerTexto("Código del producto para la receta: ");
+            int p = BuscarProducto(codigoProducto);
+            if (p < 0 || !EstadoProductos[p]) { Console.WriteLine("Producto inexistente o inhabilitado."); Pausa(); return; }
+
+            MostrarIngredientes(false);
+            string codigoIngrediente = LeerTexto("Código del ingrediente: ");
+            int ing = BuscarIngrediente(codigoIngrediente);
+            if (ing < 0 || !EstadoIngredientes[ing]) { Console.WriteLine("Ingrediente inexistente o inhabilitado."); Pausa(); return; }
+
+            for (int r = 0; r < RecetasActuales; r++)
+            {
+                if (CodigosProductoReceta[r] == codigoProducto && CodigosIngredienteReceta[r] == codigoIngrediente)
+                {
+                    Console.WriteLine("Este ingrediente ya está en la receta. Modifique la cantidad en lugar de duplicarlo.");
+                    Pausa(); return;
+                }
+            }
+            if (RecetasActuales >= MaximoRecetas) { Console.WriteLine("Se alcanzó el límite de recetas."); Pausa(); return; }
+            double cantidad = LeerDecimal("Cantidad necesaria por unidad (" + UnidadesIngredientes[ing] + "): ", 0);
+            CodigosProductoReceta[RecetasActuales] = codigoProducto;
+            CodigosIngredienteReceta[RecetasActuales] = codigoIngrediente;
+            CantidadesReceta[RecetasActuales] = cantidad;
+            RecetasActuales++;
+            GuardarTodo();
+            Console.WriteLine("Ingrediente agregado a la receta.");
+            Pausa();
+        }
+        static void ConsultarReceta()
+        {
+            Console.Clear();
+            string codigo = LeerTexto("Código del producto: ");
+            int p = BuscarProducto(codigo);
+            if (p < 0) { Console.WriteLine("Producto no encontrado."); Pausa(); return; }
+            Console.WriteLine("RECETA: " + CodigosProductos[p] + " - " + NombresProductos[p]);
+            bool tiene = false;
+            for (int r = 0; r < RecetasActuales; r++)
+            {
+                if (CodigosProductoReceta[r] == codigo)
+                {
+                    int ing = BuscarIngrediente(CodigosIngredienteReceta[r]);
+                    if (ing >= 0)
+                        Console.WriteLine(CodigosIngredientes[ing] + " - " + NombresIngredientes[ing] +
+                            ": " + Numero(CantidadesReceta[r]) + " " + UnidadesIngredientes[ing]);
+                    tiene = true;
+                }
+            }
+            if (!tiene) Console.WriteLine("Este producto todavía no tiene ingredientes en su receta.");
+            Pausa();
+        }
+
+        static void MostrarTodasRecetas()
+        {
+            Console.Clear();
+            for (int p = 0; p < ProductosActuales; p++)
+            {
+                Console.WriteLine("\n" + CodigosProductos[p] + " - " + NombresProductos[p]);
+                bool tiene = false;
+                for (int r = 0; r < RecetasActuales; r++)
+                    if (CodigosProductoReceta[r] == CodigosProductos[p])
+                    {
+                        int ing = BuscarIngrediente(CodigosIngredienteReceta[r]);
+                        if (ing >= 0) Console.WriteLine("  " + CodigosIngredientes[ing] + " " +
+                            NombresIngredientes[ing] + ": " + Numero(CantidadesReceta[r]) + " " + UnidadesIngredientes[ing]);
+                        tiene = true;
+                    }
+                if (!tiene) Console.WriteLine("  (Sin receta registrada)");
+            }
+            Pausa();
+        }
+
+        // =========================================================
+        // INVENTARIO
+        // =========================================================
+        static void MenuInventario()
+        {
+            int opcion = 0;
+            while (opcion != 3)
+            {
+                Console.Clear();
+                Console.WriteLine("========== CONTROL DE INVENTARIO ==========");
+                Console.WriteLine("1. Registrar ingreso de ingrediente");
+                Console.WriteLine("2. Consultar existencias");
+                Console.WriteLine("3. Volver");
+                opcion = LeerEntero("Seleccione: ", 1, 3);
+                switch (opcion)
+                {
+                    case 1: RegistrarIngresoInventario(); break;
+                    case 2: MostrarIngredientes(); break;
+                }
+            }
+        }
+        static void RegistrarIngresoInventario()
+        {
+            Console.Clear();
+            MostrarIngredientes(false);
+            string codigo = LeerTexto("Código del ingrediente que ingresará: ");
+            int i = BuscarIngrediente(codigo);
+            if (i < 0 || !EstadoIngredientes[i]) { Console.WriteLine("Ingrediente no encontrado o inhabilitado."); Pausa(); return; }
+            double ingreso = LeerDecimal("Cantidad que ingresó (" + UnidadesIngredientes[i] + "): ", 0);
+            double anterior = CantidadesIngredientes[i];
+            CantidadesIngredientes[i] += ingreso;
+            RegistrarMovimiento(codigo, "INGRESO", ingreso, CantidadesIngredientes[i], "Reposición de inventario");
+            GuardarTodo();
+            Console.WriteLine("Ingreso registrado correctamente.");
+            Console.WriteLine("Existencia anterior: " + Numero(anterior));
+            Console.WriteLine("Cantidad ingresada: " + Numero(ingreso));
+            Console.WriteLine("Existencia actual: " + Numero(CantidadesIngredientes[i]) + " " + UnidadesIngredientes[i]);
+            Pausa();
+        }
+        static void RegistrarMovimiento(string codigoIngrediente, string tipo, double cantidad, double existenciaFinal, string referencia)
+        {
+            if (MovimientosActuales >= MaximoMovimientos) return;
+            UltimoCodigoMovimiento++;
+            CodigosMovimientos[MovimientosActuales] = "MOV-" + UltimoCodigoMovimiento.ToString("D5");
+            FechasMovimientos[MovimientosActuales] = FechaActual();
+            CodigosIngredienteMovimiento[MovimientosActuales] = codigoIngrediente;
+            TiposMovimientos[MovimientosActuales] = tipo;
+            CantidadesMovimientos[MovimientosActuales] = cantidad;
+            ExistenciasFinalesMovimiento[MovimientosActuales] = existenciaFinal;
+            ReferenciasMovimientos[MovimientosActuales] = referencia;
+            MovimientosActuales++;
+        }
+        // =========================================================
+        // PEDIDOS Y DESCUENTO DE INGREDIENTES
+        // =========================================================
+        static void RegistrarPedido()
+        {
+            Console.Clear();
+            if (PedidosActuales >= MaximoPedidos) { Console.WriteLine("Se alcanzó el límite de pedidos."); Pausa(); return; }
+            if (DetallesActuales >= MaximoMovimientos) { Console.WriteLine("Se alcanzó el límite de detalles de pedidos."); Pausa(); return; }
+
+            int detalleInicio = DetallesActuales;
+            double total = 0;
+            string codigoPedido = "PED-" + (UltimoCodigoPedido + 1).ToString("D5");
+            bool continuar = true;
+
+            while (continuar)
+            {
+                Console.Clear();
+                Console.WriteLine("========== NUEVO PEDIDO " + codigoPedido + " ==========");
+                MostrarProductos(false);
+                string codigoProducto = LeerTexto("Código del producto (FIN para terminar): ");
+                if (codigoProducto.Equals("FIN", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (DetallesActuales == detalleInicio)
+                    {
+                        Console.WriteLine("No se agregó ningún producto al pedido.");
+                        Pausa(); return;
+                    }
+                    break;
+                }
+
+                int p = BuscarProducto(codigoProducto);
+                if (p < 0 || !EstadoProductos[p])
+                {
+                    Console.WriteLine("Producto no encontrado o inhabilitado.");
+                    Pausa(); continue;
+                }
+
+                bool tieneReceta = false;
+                for (int r = 0; r < RecetasActuales; r++)
+                    if (CodigosProductoReceta[r] == codigoProducto) tieneReceta = true;
+                if (!tieneReceta)
+                {
+                    Console.WriteLine("Este producto no tiene receta. Registre sus ingredientes antes de venderlo.");
+                    Pausa(); continue;
+                }
+
+                int cantidad = LeerEntero("Cantidad de unidades: ", 1, 10000);
+                if (DetallesActuales >= MaximoMovimientos) { Console.WriteLine("No hay espacio para más detalles."); Pausa(); break; }
+
+                CodigosPedidoDetalle[DetallesActuales] = codigoPedido;
+                CodigosProductoDetalle[DetallesActuales] = codigoProducto;
+                NombresProductoDetalle[DetallesActuales] = NombresProductos[p];
+                CantidadesProductoDetalle[DetallesActuales] = cantidad;
+                SubtotalesDetalle[DetallesActuales] = PreciosProductos[p] * cantidad;
+                FaltantesDetalle[DetallesActuales] = "";
+                total += SubtotalesDetalle[DetallesActuales];
+                DetallesActuales++;
+
+                Console.WriteLine("Producto agregado al pedido.");
+                string respuesta = LeerTexto("¿Agregar otro producto? (S/N): ");
+                continuar = respuesta.Equals("S", StringComparison.OrdinalIgnoreCase);
+            }
+            Console.WriteLine("\nResumen del pedido:");
+            for (int d = detalleInicio; d < DetallesActuales; d++)
+                Console.WriteLine(NombresProductoDetalle[d] + " x " + CantidadesProductoDetalle[d] +
+                    " = S/ " + Numero(SubtotalesDetalle[d]));
+            Console.WriteLine("TOTAL: S/ " + Numero(total));
+            string confirmar = LeerTexto("¿Confirmar pedido? (S/N): ");
+            if (!confirmar.Equals("S", StringComparison.OrdinalIgnoreCase))
+            {
+                DetallesActuales = detalleInicio;
+                Console.WriteLine("Pedido cancelado. No se modificó el inventario.");
+                Pausa(); return;
+            }
+            // Calcular y aplicar cada descuento. La existencia nunca queda negativa.
+            // Si falta cantidad, se descuenta lo disponible y se registra el faltante.
+            for (int d = detalleInicio; d < DetallesActuales; d++)
+            {
+                string codProd = CodigosProductoDetalle[d];
+                int unidadesPedido = CantidadesProductoDetalle[d];
+                for (int r = 0; r < RecetasActuales; r++)
+                {
+                    if (CodigosProductoReceta[r] != codProd) continue;
+                    int ing = BuscarIngrediente(CodigosIngredienteReceta[r]);
+                    if (ing < 0) continue;
+
+                    double necesario = CantidadesReceta[r] * unidadesPedido;
+                    // Un ingrediente inhabilitado se considera no disponible.
+                    double disponible = EstadoIngredientes[ing] ? CantidadesIngredientes[ing] : 0;
+                    double descontado = Math.Min(disponible, necesario);
+                    double faltante = necesario - descontado;
+                    if (EstadoIngredientes[ing])
+                        CantidadesIngredientes[ing] = Math.Max(0, disponible - necesario);
+
+                    if (descontado > 0)
+                        RegistrarMovimiento(CodigosIngredientes[ing], "SALIDA_PEDIDO", descontado,
+                            CantidadesIngredientes[ing], codigoPedido);
+
+                    if (faltante > 0)
+                    {
+                        FaltantesDetalle[d] += CodigosIngredientes[ing] + ":" +
+                            Numero(faltante) + " " + UnidadesIngredientes[ing] + "; ";
+                    }
+                }
+            }
+            UltimoCodigoPedido++;
+            CodigosPedidos[PedidosActuales] = codigoPedido;
+            FechasPedidos[PedidosActuales] = FechaActual();
+            TotalesPedidos[PedidosActuales] = total;
+            bool huboFaltantes = false;
+            for (int d = detalleInicio; d < DetallesActuales; d++)
+                if (!string.IsNullOrWhiteSpace(FaltantesDetalle[d])) huboFaltantes = true;
+            EstadosPedidos[PedidosActuales] = huboFaltantes ? "REGISTRADO_CON_FALTANTES" : "REGISTRADO";
+            PedidosActuales++;
+            GuardarTodo();
+
+            Console.WriteLine("\nPedido " + codigoPedido + " registrado correctamente.");
+            if (huboFaltantes)
+            {
+                Console.WriteLine("\nADVERTENCIA: FALTARON INGREDIENTES");
+                for (int d = detalleInicio; d < DetallesActuales; d++)
+                    if (!string.IsNullOrWhiteSpace(FaltantesDetalle[d]))
+                        Console.WriteLine(NombresProductoDetalle[d] + ": " + FaltantesDetalle[d]);
+                Console.WriteLine("Recomendación: reponer los ingredientes faltantes y actualizar el inventario.");
+            }
+            else Console.WriteLine("Todos los ingredientes estaban disponibles.");
+            Pausa();
+        }
+        // =========================================================
+        // HISTORIAL
+        // =========================================================
+        static void MenuHistorial()
+        {
+            int opcion = 0;
+            while (opcion != 4)
+            {
+                Console.Clear();
+                Console.WriteLine("========== HISTORIAL Y CONSULTAS ==========");
+                Console.WriteLine("1. Historial de pedidos");
+                Console.WriteLine("2. Historial de movimientos de inventario");
+                Console.WriteLine("3. Ver pedidos con ingredientes faltantes");
+                Console.WriteLine("4. Volver");
+                opcion = LeerEntero("Seleccione: ", 1, 4);
+                switch (opcion)
+                {
+                    case 1: MostrarHistorialPedidos(); break;
+                    case 2: MostrarHistorialMovimientos(); break;
+                    case 3: MostrarPedidosFaltantes(); break;
+                }
+            }
+        }
+        static void MostrarHistorialPedidos()
+        {
+            Console.Clear();
+            Console.WriteLine("CÓDIGO\t\tFECHA\t\t\tTOTAL\tESTADO");
+            for (int i = 0; i < PedidosActuales; i++)
+                Console.WriteLine(CodigosPedidos[i] + "\t" + FechasPedidos[i] + "\tS/ " +
+                    Numero(TotalesPedidos[i]) + "\t" + EstadosPedidos[i]);
+            if (PedidosActuales == 0) Console.WriteLine("No hay pedidos registrados.");
+            Console.WriteLine("\nDETALLE:");
+            for (int d = 0; d < DetallesActuales; d++)
+            {
+                Console.WriteLine(CodigosPedidoDetalle[d] + " | " + NombresProductoDetalle[d] +
+                    " x " + CantidadesProductoDetalle[d] + " | S/ " + Numero(SubtotalesDetalle[d]));
+                if (!string.IsNullOrWhiteSpace(FaltantesDetalle[d]))
+                    Console.WriteLine("  FALTANTE: " + FaltantesDetalle[d]);
+            }
+            Pausa();
+        }
+        static void MostrarHistorialMovimientos()
+        {
+            Console.Clear();
+            Console.WriteLine("CÓDIGO\t\tFECHA\t\t\tINGREDIENTE\tTIPO\tCANTIDAD\tEXISTENCIA FINAL\tREFERENCIA");
+            for (int i = 0; i < MovimientosActuales; i++)
+                Console.WriteLine(CodigosMovimientos[i] + "\t" + FechasMovimientos[i] + "\t" +
+                    CodigosIngredienteMovimiento[i] + "\t" + TiposMovimientos[i] + "\t" +
+                    Numero(CantidadesMovimientos[i]) + "\t" + Numero(ExistenciasFinalesMovimiento[i]) +
+                    "\t" + ReferenciasMovimientos[i]);
+            if (MovimientosActuales == 0) Console.WriteLine("No hay movimientos registrados.");
+            Pausa();
+        }
+
+        static void MostrarPedidosFaltantes()
+        {
+            Console.Clear();
+            bool hay = false;
+            for (int d = 0; d < DetallesActuales; d++)
+            {
+                if (!string.IsNullOrWhiteSpace(FaltantesDetalle[d]))
+                {
+                    Console.WriteLine(CodigosPedidoDetalle[d] + " | " + NombresProductoDetalle[d] +
+                        " | Faltante: " + FaltantesDetalle[d]);
+                    hay = true;
+                }
+            }
+            if (!hay) Console.WriteLine("No hay pedidos con ingredientes faltantes.");
+            else Console.WriteLine("\nRecomendación: reponer y registrar el ingreso de esos ingredientes.");
+            Pausa();
+        }
+        // =========================================================
+        // GUARDAR ARCHIVOS
+        // =========================================================
+        static void GuardarProductos()
+        {
+            using (StreamWriter w = new StreamWriter(ArchivoProductos))
+                for (int i = 0; i < ProductosActuales; i++)
+                    w.WriteLine(CodigosProductos[i] + "|" + NombresProductos[i] + "|" +
+                        CategoriasProductos[i] + "|" + Numero(PreciosProductos[i]) + "|" + EstadoProductos[i]);
+        }
+        static void GuardarIngredientes()
+        {
+            using (StreamWriter w = new StreamWriter(ArchivoIngredientes))
+                for (int i = 0; i < IngredientesActuales; i++)
+                    w.WriteLine(CodigosIngredientes[i] + "|" + NombresIngredientes[i] + "|" +
+                        UnidadesIngredientes[i] + "|" + Numero(CantidadesIngredientes[i]) + "|" + EstadoIngredientes[i]);
+        }
+        static void GuardarRecetas()
+        {
+            using (StreamWriter w = new StreamWriter(ArchivoRecetas))
+                for (int i = 0; i < RecetasActuales; i++)
+                    w.WriteLine(CodigosProductoReceta[i] + "|" + CodigosIngredienteReceta[i] + "|" + Numero(CantidadesReceta[i]));
+        }
+        static void GuardarPedidos()
+        {
+            using (StreamWriter w = new StreamWriter(ArchivoPedidos))
+                for (int i = 0; i < PedidosActuales; i++)
+                    w.WriteLine(CodigosPedidos[i] + "|" + FechasPedidos[i] + "|" +
+                        Numero(TotalesPedidos[i]) + "|" + EstadosPedidos[i]);
+        }
+        static void GuardarDetallesPedidos()
+        {
+            using (StreamWriter w = new StreamWriter(ArchivoDetallePedidos))
+                for (int i = 0; i < DetallesActuales; i++)
+                    w.WriteLine(CodigosPedidoDetalle[i] + "|" + CodigosProductoDetalle[i] + "|" +
+                        NombresProductoDetalle[i] + "|" + CantidadesProductoDetalle[i] + "|" +
+                        Numero(SubtotalesDetalle[i]) + "|" + FaltantesDetalle[i]);
+        }
+        static void GuardarMovimientos()
+        {
+            using (StreamWriter w = new StreamWriter(ArchivoMovimientos))
+                for (int i = 0; i < MovimientosActuales; i++)
+                    w.WriteLine(CodigosMovimientos[i] + "|" + FechasMovimientos[i] + "|" +
+                        CodigosIngredienteMovimiento[i] + "|" + TiposMovimientos[i] + "|" +
+                        Numero(CantidadesMovimientos[i]) + "|" + Numero(ExistenciasFinalesMovimiento[i]) + "|" +
+                        ReferenciasMovimientos[i]);
+        }
+        static void GuardarCodigos()
+        {
+            File.WriteAllText(ArchivoCodigos, UltimoCodigoProducto + "|" + UltimoCodigoIngrediente + "|" +
+                UltimoCodigoPedido + "|" + UltimoCodigoMovimiento);
+        }
+        // =========================================================
+        // CARGAR ARCHIVOS
+        // =========================================================
+        static void CargarProductos()
+        {
+            if (!File.Exists(ArchivoProductos)) return;
+            foreach (string linea in File.ReadAllLines(ArchivoProductos))
+            {
+                string[] d = linea.Split('|');
+                if (d.Length != 5 || ProductosActuales >= Maximo) continue;
+                if (!double.TryParse(d[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double precio)) continue;
+                CodigosProductos[ProductosActuales] = d[0];
+                NombresProductos[ProductosActuales] = d[1];
+                CategoriasProductos[ProductosActuales] = d[2];
+                PreciosProductos[ProductosActuales] = precio;
+                EstadoProductos[ProductosActuales] = d[4] == "True";
+                ProductosActuales++;
+            }
+        }
+        static void CargarIngredientes()
+        {
+            if (!File.Exists(ArchivoIngredientes)) return;
+            foreach (string linea in File.ReadAllLines(ArchivoIngredientes))
+            {
+                string[] d = linea.Split('|');
+                if (d.Length != 5 || IngredientesActuales >= Maximo) continue;
+                if (!double.TryParse(d[3], NumberStyles.Float, CultureInfo.InvariantCulture, out double cantidad)) continue;
+                CodigosIngredientes[IngredientesActuales] = d[0];
+                NombresIngredientes[IngredientesActuales] = d[1];
+                UnidadesIngredientes[IngredientesActuales] = d[2];
+                CantidadesIngredientes[IngredientesActuales] = cantidad;
+                EstadoIngredientes[IngredientesActuales] = d[4] == "True";
+                IngredientesActuales++;
+            }
+        }
+        static void CargarRecetas()
+        {
+            if (!File.Exists(ArchivoRecetas)) return;
+            foreach (string linea in File.ReadAllLines(ArchivoRecetas))
+            {
+                string[] d = linea.Split('|');
+                if (d.Length != 3 || RecetasActuales >= MaximoRecetas) continue;
+                if (!double.TryParse(d[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double cantidad)) continue;
+                CodigosProductoReceta[RecetasActuales] = d[0];
+                CodigosIngredienteReceta[RecetasActuales] = d[1];
+                CantidadesReceta[RecetasActuales] = cantidad;
+                RecetasActuales++;
+            }
+        }
+        static void CargarPedidos()
+        {
+            if (!File.Exists(ArchivoPedidos)) return;
+            foreach (string linea in File.ReadAllLines(ArchivoPedidos))
+            {
+                string[] d = linea.Split('|');
+                if (d.Length != 4 || PedidosActuales >= MaximoPedidos) continue;
+                if (!double.TryParse(d[2], NumberStyles.Float, CultureInfo.InvariantCulture, out double total)) continue;
+                CodigosPedidos[PedidosActuales] = d[0];
+                FechasPedidos[PedidosActuales] = d[1];
+                TotalesPedidos[PedidosActuales] = total;
+                EstadosPedidos[PedidosActuales] = d[3];
+                PedidosActuales++;
+            }
+        }
+        static void CargarDetallesPedidos()
+        {
+            if (!File.Exists(ArchivoDetallePedidos)) return;
+            foreach (string linea in File.ReadAllLines(ArchivoDetallePedidos))
+            {
+                string[] d = linea.Split('|');
+                if (d.Length != 6 || DetallesActuales >= MaximoMovimientos) continue;
+                if (!int.TryParse(d[3], out int cantidad) ||
+                    !double.TryParse(d[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double subtotal)) continue;
+                CodigosPedidoDetalle[DetallesActuales] = d[0];
+                CodigosProductoDetalle[DetallesActuales] = d[1];
+                NombresProductoDetalle[DetallesActuales] = d[2];
+                CantidadesProductoDetalle[DetallesActuales] = cantidad;
+                SubtotalesDetalle[DetallesActuales] = subtotal;
+                FaltantesDetalle[DetallesActuales] = d[5];
+                DetallesActuales++;
+            }
+        }
+        static void CargarMovimientos()
+        {
+            if (!File.Exists(ArchivoMovimientos)) return;
+            foreach (string linea in File.ReadAllLines(ArchivoMovimientos))
+            {
+                string[] d = linea.Split('|');
+                if (d.Length != 7 || MovimientosActuales >= MaximoMovimientos) continue;
+                if (!double.TryParse(d[4], NumberStyles.Float, CultureInfo.InvariantCulture, out double cantidad) ||
+                    !double.TryParse(d[5], NumberStyles.Float, CultureInfo.InvariantCulture, out double existencia)) continue;
+                CodigosMovimientos[MovimientosActuales] = d[0];
+                FechasMovimientos[MovimientosActuales] = d[1];
+                CodigosIngredienteMovimiento[MovimientosActuales] = d[2];
+                TiposMovimientos[MovimientosActuales] = d[3];
+                CantidadesMovimientos[MovimientosActuales] = cantidad;
+                ExistenciasFinalesMovimiento[MovimientosActuales] = existencia;
+                ReferenciasMovimientos[MovimientosActuales] = d[6];
+                MovimientosActuales++;
+            }
+        }
+        static void CargarCodigos()
+        {
+            if (!File.Exists(ArchivoCodigos)) return;
+            string[] d = File.ReadAllText(ArchivoCodigos).Split('|');
+            if (d.Length == 4)
+            {
+                int.TryParse(d[0], out UltimoCodigoProducto);
+                int.TryParse(d[1], out UltimoCodigoIngrediente);
+                int.TryParse(d[2], out UltimoCodigoPedido);
+                int.TryParse(d[3], out UltimoCodigoMovimiento);
+            }
+            // Recuperación básica si el archivo de contadores no existe o está incompleto.
+
+            for (int i = 0; i < ProductosActuales; i++)
+            {
+                if (CodigosProductos[i].StartsWith("PRO-") &&
+                    int.TryParse(CodigosProductos[i].Substring(4), out int numeroProducto) &&
+                    numeroProducto > UltimoCodigoProducto)
+                {
+                    UltimoCodigoProducto = numeroProducto;
+                }
+            }
+            for (int i = 0; i < IngredientesActuales; i++)
+            {
+                if (CodigosIngredientes[i].StartsWith("ING-") &&
+                    int.TryParse(CodigosIngredientes[i].Substring(4), out int numeroIngrediente) &&
+                    numeroIngrediente > UltimoCodigoIngrediente)
+                {
+                    UltimoCodigoIngrediente = numeroIngrediente;
+                }
+            }
+
+            for (int i = 0; i < PedidosActuales; i++)
+            {
+                if (CodigosPedidos[i].StartsWith("PED-") &&
+                    int.TryParse(CodigosPedidos[i].Substring(4), out int numeroPedido) &&
+                    numeroPedido > UltimoCodigoPedido)
+                {
+                    UltimoCodigoPedido = numeroPedido;
+                }
+            }
+
+            for (int i = 0; i < MovimientosActuales; i++)
+            {
+                if (CodigosMovimientos[i].StartsWith("MOV-") &&
+                    int.TryParse(CodigosMovimientos[i].Substring(4), out int numeroMovimiento) &&
+                    numeroMovimiento > UltimoCodigoMovimiento)
+                {
+                    UltimoCodigoMovimiento = numeroMovimiento;
+                }
+            }
+
+        }
+    }
+}
