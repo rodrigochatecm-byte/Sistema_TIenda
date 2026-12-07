@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -130,6 +130,9 @@ namespace Sistema_Gestionar_Tienda_General
             for (int intento = 1; intento <= 3; intento++)
             {
                 Console.Clear();
+                Console.WriteLine("==============================================");
+                Console.WriteLine("Buenas dias o tardes o noches, esta ingresando al programa de gestion de Tienda ");
+                Console.WriteLine("==============================================");
                 Console.WriteLine("SISTEMA DE GESTIÓN DE TIENDA");
                 Console.Write("Ingrese la contraseña: ");
                 string entrada = Console.ReadLine() ?? "";
@@ -312,20 +315,66 @@ namespace Sistema_Gestionar_Tienda_General
             if (!encontrado) Console.WriteLine("No se encontraron productos.");
             Pausa();
         }
+
         static void MostrarProductos(bool pausar = true)
         {
             Console.Clear();
-            Console.WriteLine("CÓDIGO\t\tPRODUCTO\t\tCATEGORÍA\tPRECIO\tESTADO");
-            for (int i = 0; i < ProductosActuales; i++) MostrarProducto(i);
-            if (ProductosActuales == 0) Console.WriteLine("Todavía no hay productos registrados.");
+
+            Console.WriteLine("==========================================================================================");
+            Console.WriteLine("                                  LISTA DE PRODUCTOS");
+            Console.WriteLine("==========================================================================================");
+
+            Console.WriteLine(
+                AjustarColumna("N°", 5) +
+                AjustarColumna("CODIGO", 14) +
+                AjustarColumna("PRODUCTO", 24) +
+                AjustarColumna("CATEGORIA", 18) +
+                AjustarColumna("PRECIO", 14) +
+                AjustarColumna("ESTADO", 15)
+            );
+
+            Console.WriteLine("------------------------------------------------------------------------------------------");
+
+            if (ProductosActuales == 0)
+            {
+                Console.WriteLine("Todavía no hay productos registrados.");
+            }
+            else
+            {
+                for (int i = 0; i < ProductosActuales; i++)
+                {
+                    MostrarProducto(i);
+                }
+            }
+
+            Console.WriteLine("------------------------------------------------------------------------------------------");
+            Console.WriteLine("Total de productos registrados: " + ProductosActuales);
+
             if (pausar) Pausa();
         }
 
+
         static void MostrarProducto(int i)
         {
-            Console.WriteLine(CodigosProductos[i] + "\t" + NombresProductos[i] + "\t" +
-                CategoriasProductos[i] + "\tS/ " + Numero(PreciosProductos[i]) + "\t" +
-                (EstadoProductos[i] ? "Habilitado" : "Inhabilitado"));
+            Console.WriteLine(
+                AjustarColumna((i + 1).ToString(), 5) +
+                AjustarColumna(CodigosProductos[i], 14) +
+                AjustarColumna(NombresProductos[i], 24) +
+                AjustarColumna(CategoriasProductos[i], 18) +
+                AjustarColumna("S/ " + Numero(PreciosProductos[i]), 14) +
+                AjustarColumna(
+                    EstadoProductos[i] ? "Habilitado" : "Inhabilitado", 15)
+            );
+        }
+
+        static string AjustarColumna(string texto, int ancho)
+        {
+            if (texto.Length > ancho - 2)
+            {
+                texto = texto.Substring(0, ancho - 3) + "...";
+            }
+
+            return texto.PadRight(ancho);
         }
         static void CambiarEstadoProducto(bool habilitar)
         {
