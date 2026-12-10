@@ -94,34 +94,39 @@ namespace Sistema_Gestionar_Tienda_General
             Directory.CreateDirectory(Carpeta);
             CargarTodo();
 
-            int opcion = 0;
-            while (opcion != 7)
-            {
-                Console.Clear();
-                Console.WriteLine("==============================================");
-                Console.WriteLine("-------> SISTEMA DE GESTIÓN DE TIENDA <-------");
-                Console.WriteLine("==============================================");
-                Console.WriteLine("1. Gestionar productos");
-                Console.WriteLine("2. Gestionar Ingredientes");
-                Console.WriteLine("3. Gestionar Recetas");
-                Console.WriteLine("4. Control de Inventario");
-                Console.WriteLine("5. Registrar Pedidos");
-                Console.WriteLine("6. Historial y cConsultas");
-                Console.WriteLine("7. Salir");
-                opcion = LeerEntero("Seleccione una de las opciónes por favor: ", 1, 7);
+            bool salir = false;
+            string[] opciones = {
+                "Gestionar productos",
+                "Gestionar ingredientes",
+                "Gestionar recetas",
+                "Control de inventario",
+                "Registrar pedidos",
+                "Historial y consultas",
+                "Salir"
+            };
 
-                switch (opcion)
+            while (!salir)
+            {
+                int seleccion = MenuInteractivo("SISTEMA DE GESTIÓN DE TIENDA", opciones);
+                switch (seleccion)
                 {
-                    case 1: MenuProductos(); break;
-                    case 2: MenuIngredientes(); break;
-                    case 3: MenuRecetas(); break;
-                    case 4: MenuInventario(); break;
-                    case 5: RegistrarPedido(); break;
-                    case 6: MenuHistorial(); break;
-                    case 7: GuardarTodo(); Console.WriteLine("Bueno.... Dio culminada a la Programación. Los Datos se han guardado correctamente. Muchas Gracias por utiliar el Programa que se implementado por Pre-Ing. Rodrigo C. M. No volveremos a encontrar, Hasta pronto."); Pausa(); break;
+                    case 0: MenuProductos(); break;
+                    case 1: MenuIngredientes(); break;
+                    case 2: MenuRecetas(); break;
+                    case 3: MenuInventario(); break;
+                    case 4: RegistrarPedido(); break;
+                    case 5: MenuHistorial(); break;
+                    case 6:
+                        GuardarTodo();
+                        Console.Clear();
+                        Console.WriteLine("Los datos se han guardado correctamente. Hasta pronto.");
+                        Pausa();
+                        salir = true;
+                        break;
                 }
             }
         }
+
         // =========================================================
         // ACCESO Y UTILIDADES
         // =========================================================
@@ -163,6 +168,73 @@ namespace Sistema_Gestionar_Tienda_General
             return false;
         }
 
+        // =========================================================
+        // MENU INTERACTIVO: FLECHAS / W-S / ENTER / ESC
+        // =========================================================
+        static int MenuInteractivo(string titulo, string[] opciones, bool permitirEscape = false)
+        {
+            if (opciones == null || opciones.Length == 0)
+                return -1;
+
+            int seleccionado = 0;
+
+            while (true)
+            {
+                Console.Clear();
+                Console.WriteLine("==============================================");
+                Console.WriteLine(titulo);
+                Console.WriteLine("==============================================");
+                Console.WriteLine();
+
+                for (int i = 0; i < opciones.Length; i++)
+                {
+                    if (i == seleccionado)
+                    {
+                        Console.ForegroundColor = ConsoleColor.Black;
+                        Console.BackgroundColor = ConsoleColor.Cyan;
+                        Console.WriteLine("  > " + opciones[i] + "  ");
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        Console.WriteLine("    " + opciones[i]);
+                    }
+                }
+
+                Console.WriteLine();
+                Console.WriteLine("Use ↑ / ↓ o W / S. También puede usar A / D o ← / →.");
+                Console.WriteLine("Presione ENTER para seleccionar." +
+                    (permitirEscape ? "  ESC para regresar." : ""));
+
+                ConsoleKey tecla = Console.ReadKey(true).Key;
+
+                if (tecla == ConsoleKey.UpArrow || tecla == ConsoleKey.W ||
+                    tecla == ConsoleKey.A || tecla == ConsoleKey.LeftArrow)
+                {
+                    seleccionado = (seleccionado - 1 + opciones.Length) % opciones.Length;
+                }
+                else if (tecla == ConsoleKey.DownArrow || tecla == ConsoleKey.S ||
+                         tecla == ConsoleKey.D || tecla == ConsoleKey.RightArrow)
+                {
+                    seleccionado = (seleccionado + 1) % opciones.Length;
+                }
+                else if (tecla == ConsoleKey.Enter)
+                {
+                    return seleccionado;
+                }
+                else if (permitirEscape && tecla == ConsoleKey.Escape)
+                {
+                    return -1;
+                }
+            }
+        }
+        static bool ConfirmarConMenu(string pregunta)
+        {
+            string[] opciones = { "Sí", "No" };
+            int seleccion = MenuInteractivo(pregunta, opciones);
+            return seleccion == 0;
+        }
+
         static void Pausa()
         {
             Console.WriteLine();
@@ -177,7 +249,7 @@ namespace Sistema_Gestionar_Tienda_General
             {
                 Console.Write(mensaje);
                 valor = (Console.ReadLine() ?? "").Trim();
-                if (valor.Length == 0) Console.WriteLine("El dato no puede estar vacío."); 
+                if (valor.Length == 0) Console.WriteLine("El dato no puede estar vacío.");
             } while (valor.Length == 0);
             return valor.Replace("|", "/");
         }
@@ -192,7 +264,6 @@ namespace Sistema_Gestionar_Tienda_General
                 Console.WriteLine(" Por favor, Ingrese un número entre " + minimo + " y " + maximo + ". Otro dato no se aceptara en cambio 1-7");
             }
         }
-
         static double LeerDecimal(string mensaje, double minimo, bool permitirCero = false)
         {
             double valor;
@@ -256,35 +327,29 @@ namespace Sistema_Gestionar_Tienda_General
         // =========================================================
         static void MenuProductos()
         {
-            int opcion = 0;
-            while (opcion != 7)
+            string[] opciones = {
+                "Agregar producto",
+                "Modificar producto",
+                "Buscar producto",
+                "Mostrar productos",
+                "Habilitar producto",
+                "Inhabilitar producto",
+                "Volver"
+            };
+
+            while (true)
             {
-                Console.Clear();
-                Console.WriteLine("==============================================");
-                Console.WriteLine("===========> GESTIÓN DE PRODUCTOS <===========");
-                Console.WriteLine("==============================================");
-                Console.WriteLine("1. Agregar producto");
-                Console.WriteLine("-------------------");
-                Console.WriteLine("2. Modificar producto");
-                Console.WriteLine("---------------------");
-                Console.WriteLine("3. Buscar producto");
-                Console.WriteLine("------------------");
-                Console.WriteLine("4. Mostrar productos");
-                Console.WriteLine("--------------------");
-                Console.WriteLine("5. Habilitar producto");
-                Console.WriteLine("---------------------");
-                Console.WriteLine("6. Inhabilitar producto");
-                Console.WriteLine("-----------------------");
-                Console.WriteLine("7. Volver");
-                opcion = LeerEntero("Seleccione: ", 1, 7);
+                int opcion = MenuInteractivo("GESTIÓN DE PRODUCTOS", opciones, true);
+                if (opcion == -1 || opcion == 6) return;
+
                 switch (opcion)
                 {
-                    case 1: AgregarProducto(); break;
-                    case 2: ModificarProducto(); break;
-                    case 3: BuscarProductoMenu(); break;
-                    case 4: MostrarProductos(); break;
-                    case 5: CambiarEstadoProducto(true); break;
-                    case 6: CambiarEstadoProducto(false); break;
+                    case 0: AgregarProducto(); break;
+                    case 1: ModificarProducto(); break;
+                    case 2: BuscarProductoMenu(); break;
+                    case 3: MostrarProductos(); break;
+                    case 4: CambiarEstadoProducto(true); break;
+                    case 5: CambiarEstadoProducto(false); break;
                 }
             }
         }
@@ -310,7 +375,7 @@ namespace Sistema_Gestionar_Tienda_General
         {
             Console.Clear();
             MostrarProductos(false);
-            string codigo = LeerTexto("Ingrese el Código del producto que desea modificar: "); 
+            string codigo = LeerTexto("Ingrese el Código del producto que desea modificar: ");
             int i = BuscarProducto(codigo);
             if (i < 0) { Console.WriteLine("Lastimosamente no se logro encontrar el producto."); Pausa(); return; }
             NombresProductos[i] = LeerTexto("Ingrese el Nuevo nombre: ");
@@ -337,7 +402,6 @@ namespace Sistema_Gestionar_Tienda_General
             if (!encontrado) Console.WriteLine("No se encontraron productos.");
             Pausa();
         }
-
         static void MostrarProductos(bool pausar = true)
         {
             Console.Clear();
@@ -418,38 +482,33 @@ namespace Sistema_Gestionar_Tienda_General
         // =========================================================
         static void MenuIngredientes()
         {
-            int opcion = 0;
-            while (opcion != 7)
+            string[] opciones = {
+                "Agregar ingrediente",
+                "Modificar ingrediente",
+                "Buscar ingrediente",
+                "Mostrar ingredientes",
+                "Habilitar ingrediente",
+                "Inhabilitar ingrediente",
+                "Volver"
+            };
+
+            while (true)
             {
-                Console.Clear();
-                Console.WriteLine("=============================================");
-                Console.WriteLine("========== GESTIÓN DE INGREDIENTES ==========");
-                Console.WriteLine("=============================================");
-                Console.WriteLine("1. Agregar ingrediente");
-                Console.WriteLine("----------------------");
-                Console.WriteLine("2. Modificar ingrediente");
-                Console.WriteLine("------------------------");
-                Console.WriteLine("3. Buscar ingrediente");
-                Console.WriteLine("---------------------");
-                Console.WriteLine("4. Mostrar ingredientes");
-                Console.WriteLine("-----------------------");
-                Console.WriteLine("5. Habilitar ingrediente");
-                Console.WriteLine("------------------------");
-                Console.WriteLine("6. Inhabilitar ingrediente");
-                Console.WriteLine("--------------------------");
-                Console.WriteLine("7. Volver");
-                opcion = LeerEntero("Por favor seleccione una de las opciones: ", 1, 7);
+                int opcion = MenuInteractivo("GESTIÓN DE INGREDIENTES", opciones, true);
+                if (opcion == -1 || opcion == 6) return;
+
                 switch (opcion)
                 {
-                    case 1: AgregarIngrediente(); break;
-                    case 2: ModificarIngrediente(); break;
-                    case 3: BuscarIngredienteMenu(); break;
-                    case 4: MostrarIngredientes(); break;
-                    case 5: CambiarEstadoIngrediente(true); break;
-                    case 6: CambiarEstadoIngrediente(false); break;
+                    case 0: AgregarIngrediente(); break;
+                    case 1: ModificarIngrediente(); break;
+                    case 2: BuscarIngredienteMenu(); break;
+                    case 3: MostrarIngredientes(); break;
+                    case 4: CambiarEstadoIngrediente(true); break;
+                    case 5: CambiarEstadoIngrediente(false); break;
                 }
             }
         }
+
         static void AgregarIngrediente()
         {
             Console.Clear();
@@ -546,26 +605,23 @@ namespace Sistema_Gestionar_Tienda_General
         // =========================================================
         static void MenuRecetas()
         {
-            int opcion = 0;
-            while (opcion != 4)
+            string[] opciones = {
+                "Agregar ingrediente a una receta",
+                "Consultar receta de un producto",
+                "Mostrar todas las relaciones",
+                "Volver"
+            };
+
+            while (true)
             {
-                Console.Clear();
-                Console.WriteLine("========================================");
-                Console.WriteLine("========== GESTIÓN DE RECETAS ==========");
-                Console.WriteLine("========================================");
-                Console.WriteLine("1. Agregar ingrediente a una receta");
-                Console.WriteLine("-----------------------------------");
-                Console.WriteLine("2. Consultar receta de un producto");
-                Console.WriteLine("----------------------------------");
-                Console.WriteLine("3. Mostrar todas las relaciones");
-                Console.WriteLine("-------------------------------");
-                Console.WriteLine("4. Volver");
-                opcion = LeerEntero("Por favor, seleccione una opción: ", 1, 4);
+                int opcion = MenuInteractivo("GESTIÓN DE RECETAS", opciones, true);
+                if (opcion == -1 || opcion == 3) return;
+
                 switch (opcion)
                 {
-                    case 1: AgregarIngredienteReceta(); break;
-                    case 2: ConsultarReceta(); break;
-                    case 3: MostrarTodasRecetas(); break;
+                    case 0: AgregarIngredienteReceta(); break;
+                    case 1: ConsultarReceta(); break;
+                    case 2: MostrarTodasRecetas(); break;
                 }
             }
         }
@@ -642,32 +698,30 @@ namespace Sistema_Gestionar_Tienda_General
             }
             Pausa();
         }
-
         // =========================================================
         // INVENTARIO
         // =========================================================
         static void MenuInventario()
         {
-            int opcion = 0;
-            while (opcion != 3)
+            string[] opciones = {
+                "Registrar ingreso de ingrediente",
+                "Consultar existencias",
+                "Volver"
+            };
+
+            while (true)
             {
-                Console.Clear();
-                Console.WriteLine("===========================================");
-                Console.WriteLine("========== CONTROL DE INVENTARIO ==========");
-                Console.WriteLine("===========================================");
-                Console.WriteLine("1. Registrar ingreso de ingrediente");
-                Console.WriteLine("-----------------------------------");
-                Console.WriteLine("2. Consultar existencias");
-                Console.WriteLine("------------------------");
-                Console.WriteLine("3. Volver");
-                opcion = LeerEntero("Por favor, seleccione: ", 1, 3);
+                int opcion = MenuInteractivo("CONTROL DE INVENTARIO", opciones, true);
+                if (opcion == -1 || opcion == 2) return;
+
                 switch (opcion)
                 {
-                    case 1: RegistrarIngresoInventario(); break;
-                    case 2: MostrarIngredientes(); break;
+                    case 0: RegistrarIngresoInventario(); break;
+                    case 1: MostrarIngredientes(); break;
                 }
             }
         }
+
         static void RegistrarIngresoInventario()
         {
             Console.Clear();
@@ -719,19 +773,44 @@ namespace Sistema_Gestionar_Tienda_General
                 Console.WriteLine("==============================================");
                 Console.WriteLine("========== NUEVO PEDIDO " + codigoPedido + " ==========");
                 Console.WriteLine("==============================================");
-                MostrarProductos(false);
-                string codigoProducto = LeerTexto("Código del producto (FIN para terminar): ");
-                if (codigoProducto.Equals("FIN", StringComparison.OrdinalIgnoreCase))
+                int[] productosDisponibles = new int[ProductosActuales];
+                int cantidadDisponibles = 0;
+
+                for (int i = 0; i < ProductosActuales; i++)
+                    if (EstadoProductos[i])
+                        productosDisponibles[cantidadDisponibles++] = i;
+
+                if (cantidadDisponibles == 0)
+                {
+                    Console.WriteLine("No hay productos habilitados para agregar.");
+                    Pausa();
+                    return;
+                }
+                string[] opcionesProductos = new string[cantidadDisponibles + 1];
+                for (int i = 0; i < cantidadDisponibles; i++)
+                {
+                    int indiceProducto = productosDisponibles[i];
+                    opcionesProductos[i] = CodigosProductos[indiceProducto] + " - " +
+                        NombresProductos[indiceProducto] + " (S/ " +
+                        Numero(PreciosProductos[indiceProducto]) + ")";
+                }
+                opcionesProductos[cantidadDisponibles] = "Terminar de agregar productos";
+
+                int seleccionProducto = MenuInteractivo("SELECCIONAR PRODUCTO - " + codigoPedido,
+                    opcionesProductos, true);
+
+                if (seleccionProducto == -1 || seleccionProducto == cantidadDisponibles)
                 {
                     if (DetallesActuales == detalleInicio)
                     {
                         Console.WriteLine("No se agregó ningún producto al pedido.");
-                        Pausa(); return;
+                        Pausa();
+                        return;
                     }
                     break;
                 }
-
-                int p = BuscarProducto(codigoProducto);
+                int p = productosDisponibles[seleccionProducto];
+                string codigoProducto = CodigosProductos[p];
                 if (p < 0 || !EstadoProductos[p])
                 {
                     Console.WriteLine("El Producto no se ha encontrado o esta inhabilitado.");
@@ -758,18 +837,16 @@ namespace Sistema_Gestionar_Tienda_General
                 FaltantesDetalle[DetallesActuales] = "";
                 total += SubtotalesDetalle[DetallesActuales];
                 DetallesActuales++;
-
-                Console.WriteLine("El Producto ha sido agregado al pedido.");
-                string respuesta = LeerTexto("¿Desea agregar otro producto aparte del anterior? (S/N): ");
-                continuar = respuesta.Equals("S", StringComparison.OrdinalIgnoreCase);
+                Console.WriteLine("El producto ha sido agregado al pedido.");
+                continuar = ConfirmarConMenu("¿Desea agregar otro producto?");
             }
             Console.WriteLine("\nResumen del pedido:");
             for (int d = detalleInicio; d < DetallesActuales; d++)
                 Console.WriteLine(NombresProductoDetalle[d] + " x " + CantidadesProductoDetalle[d] +
                     " = S/ " + Numero(SubtotalesDetalle[d]));
             Console.WriteLine("TOTAL: S/ " + Numero(total));
-            string confirmar = LeerTexto("¿Confirmar pedido? (S/N): ");
-            if (!confirmar.Equals("S", StringComparison.OrdinalIgnoreCase))
+            bool confirmar = ConfirmarConMenu("¿Confirmar el registro del pedido?");
+            if (!confirmar)
             {
                 DetallesActuales = detalleInicio;
                 Console.WriteLine("Lastimosamente, el Pedido fue cancelado. No se modificó el inventario.");
@@ -834,29 +911,27 @@ namespace Sistema_Gestionar_Tienda_General
         // =========================================================
         static void MenuHistorial()
         {
-            int opcion = 0;
-            while (opcion != 4)
+            string[] opciones = {
+                "Historial de pedidos",
+                "Historial de movimientos de inventario",
+                "Ver pedidos con ingredientes faltantes",
+                "Volver"
+            };
+
+            while (true)
             {
-                Console.Clear();
-                Console.WriteLine("===========================================");
-                Console.WriteLine("========== HISTORIAL Y CONSULTAS ==========");
-                Console.WriteLine("===========================================");
-                Console.WriteLine("1. Historial de pedidos");
-                Console.WriteLine("-----------------------");
-                Console.WriteLine("2. Historial de movimientos de inventario");
-                Console.WriteLine("-----------------------------------------");
-                Console.WriteLine("3. Ver pedidos con ingredientes faltantes");
-                Console.WriteLine("-----------------------------------------");
-                Console.WriteLine("4. Volver");
-                opcion = LeerEntero("Por favor, Seleccione: ", 1, 4);
+                int opcion = MenuInteractivo("HISTORIAL Y CONSULTAS", opciones, true);
+                if (opcion == -1 || opcion == 3) return;
+
                 switch (opcion)
                 {
-                    case 1: MostrarHistorialPedidos(); break;
-                    case 2: MostrarHistorialMovimientos(); break;
-                    case 3: MostrarPedidosFaltantes(); break;
+                    case 0: MostrarHistorialPedidos(); break;
+                    case 1: MostrarHistorialMovimientos(); break;
+                    case 2: MostrarPedidosFaltantes(); break;
                 }
             }
         }
+
         static void MostrarHistorialPedidos()
         {
             Console.Clear();
@@ -1113,3 +1188,5 @@ namespace Sistema_Gestionar_Tienda_General
         }
     }
 }
+
+
